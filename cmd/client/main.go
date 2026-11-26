@@ -3,8 +3,6 @@ package main
 import (
 	"fmt"
 	"log"
-	"os"
-	"os/signal"
 
 	"github.com/bootdotdev/learn-pub-sub-starter/internal/gamelogic"
 	"github.com/bootdotdev/learn-pub-sub-starter/internal/pubsub"
@@ -33,8 +31,35 @@ func main() {
 		log.Fatalf("establishing connection and queue: %v", err)
 	}
 
-	signalChan := make(chan os.Signal, 1)
-	signal.Notify(signalChan, os.Interrupt)
-	<-signalChan
-	fmt.Println("Connection to RabbitMQ closed.")
+	newGameState := gamelogic.NewGameState(userName)
+	for {
+		inputs := gamelogic.GetInput()
+		if len(inputs) == 0 {
+			continue
+		}
+		switch inputs[0] {
+		case "spawn":
+			if err := newGameState.CommandSpawn(inputs); err != nil {
+				fmt.Printf("spawning %v\n", err)
+			}
+		case "move":
+			_, err := newGameState.CommandMove(inputs)
+			if err != nil {
+				fmt.Printf("moving %v\n", err)
+			} else {
+				fmt.Println("Move successful")
+			}
+		case "status":
+			newGameState.CommandStatus()
+		case "help":
+			gamelogic.PrintClientHelp()
+		case "spam":
+			fmt.Println("Spamming not allowed yet!")
+		case "quit":
+			fmt.Println("Exiting")
+			gamelogic.PrintQuit()
+		default:
+			fmt.Println("Command not recognised")
+		}
+	}
 }
