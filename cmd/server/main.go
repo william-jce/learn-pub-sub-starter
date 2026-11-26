@@ -3,9 +3,8 @@ package main
 import (
 	"fmt"
 	"log"
-	"os"
-	"os/signal"
 
+	"github.com/bootdotdev/learn-pub-sub-starter/internal/gamelogic"
 	"github.com/bootdotdev/learn-pub-sub-starter/internal/pubsub"
 	"github.com/bootdotdev/learn-pub-sub-starter/internal/routing"
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -24,12 +23,29 @@ func main() {
 	if err != nil {
 		log.Fatalf("creating connection channel: %v", err)
 	}
-	if err := pubsub.PublishJSON(connChan, routing.ExchangePerilDirect, routing.PauseKey, routing.PlayingState{IsPaused: true}); err != nil {
-		log.Fatalf("publshing message to exchange: %v", err)
+	gamelogic.PrintServerHelp()
+	gettingInput := true
+	for gettingInput {
+		inputs := gamelogic.GetInput()
+		if len(inputs) == 0 {
+			continue
+		}
+		switch inputs[0] {
+		case "pause":
+			fmt.Println("Sending 'pause' message")
+			if err := pubsub.PublishJSON(connChan, routing.ExchangePerilDirect, routing.PauseKey, routing.PlayingState{IsPaused: true}); err != nil {
+				log.Fatalf("publshing pause to exchange: %v", err)
+			}
+		case "resume":
+			fmt.Println("Sending 'resume' message")
+			if err := pubsub.PublishJSON(connChan, routing.ExchangePerilDirect, routing.PauseKey, routing.PlayingState{IsPaused: false}); err != nil {
+				log.Fatalf("publshing resume to exchange: %v", err)
+			}
+		case "quit":
+			fmt.Println("Exiting")
+			gettingInput = false
+		default:
+			fmt.Println("Command not recognised")
+		}
 	}
-
-	signalChan := make(chan os.Signal, 1)
-	signal.Notify(signalChan, os.Interrupt)
-	<-signalChan
-	fmt.Println("Connection to RabbitMQ closed.")
 }
