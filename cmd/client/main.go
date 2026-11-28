@@ -25,13 +25,13 @@ func main() {
 		log.Fatalf("signing in: %v", err)
 	}
 
+	newGameState := gamelogic.NewGameState(userName)
 	queueName := routing.PauseKey + "." + userName
-	_, _, err = pubsub.DeclareAndBind(connection, routing.ExchangePerilDirect, queueName, routing.PauseKey, pubsub.Transient)
+	err = pubsub.SubscribeJSON(connection, routing.ExchangePerilDirect, queueName, routing.PauseKey, pubsub.Transient, handlerPause(newGameState))
 	if err != nil {
-		log.Fatalf("establishing connection and queue: %v", err)
+		log.Fatalf("subscribing %v\n", err)
 	}
 
-	newGameState := gamelogic.NewGameState(userName)
 	for {
 		inputs := gamelogic.GetInput()
 		if len(inputs) == 0 {

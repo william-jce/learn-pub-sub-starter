@@ -19,10 +19,18 @@ func main() {
 	}
 	defer connection.Close()
 	fmt.Println("Connection to RabbitMQ successful.")
+
 	connChan, err := connection.Channel()
 	if err != nil {
 		log.Fatalf("creating connection channel: %v", err)
 	}
+
+	_, queue, err := pubsub.DeclareAndBind(connection, routing.ExchangePerilTopic, routing.GameLogSlug, routing.GameLogSlug+".*", pubsub.Durable)
+	if err != nil {
+		log.Fatalf("establishing connection and queue: %v", err)
+	}
+	fmt.Printf("Queue %v declared and bound.\n", queue.Name)
+
 	gamelogic.PrintServerHelp()
 	gettingInput := true
 	for gettingInput {
